@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-11
+
+### Security
+
+- Automatic security release: rebuilt with go1.26.12 and updated Go modules (fixes: GO-2026-7037 GO-2026-7038 GO-2026-7039 GO-2026-7049 GO-2026-7051 GO-2026-7052 )
+
 ## [0.5.1] - 2026-11-24
 
 ### Fixed
