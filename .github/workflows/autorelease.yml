@@ -1,0 +1,64 @@
+name: Auto release
+
+# When main gets a new version in CHANGELOG.md (the first "## [X.Y.Z]"
+# heading below "Unreleased"), tag that commit vX.Y.Z and run the release
+# workflow. Versions that are already tagged, or not newer than the latest
+# tag, are ignored - so editing older entries releases nothing.
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autorelease
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: New version in CHANGELOG.md?
+        id: version
+        run: |
+          version=$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?\]' CHANGELOG.md | sed -E 's/^## \[(.*)\]$/\1/' || true)
+          if [ -z "$version" ]; then echo "no version in CHANGELOG.md"; exit 0; fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released"; exit 0
+          fi
+          latest=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n1)
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$tag" | sort -V | tail -n1)" != "$tag" ]; then
+            echo "::warning::$tag is not newer than $latest - not released"; exit 0
+          fi
+          echo "New version: $tag (latest: ${latest:-none})"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag
+        if: steps.version.outputs.tag != ''
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "LocoStor $TAG" "$GITHUB_SHA"
+          git push origin "$TAG"
+
+  # A tag pushed with the workflow token does not start other workflows, so
+  # the release is called directly.
+  release:
+    needs: detect
+    if: needs.detect.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.detect.outputs.tag }}
+    secrets: inherit
