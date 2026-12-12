@@ -303,12 +303,19 @@ scripts/          installer
 
 ## Releases
 
-Versions follow [Semantic Versioning](https://semver.org). Pushing a tag
-`vX.Y.Z` runs the release workflow, which builds `linux/amd64` and
-`linux/arm64` binaries and publishes them with the matching section of
-[CHANGELOG.md](CHANGELOG.md) as release notes. Without a local Git, use
-*Actions → Release → Run workflow* on `main` with the tag (e.g. `v0.5.0`):
-it creates the tag and the release.
+Versions follow [Semantic Versioning](https://semver.org). **Releases are
+automatic:** when `main` gets a new version section in
+[CHANGELOG.md](CHANGELOG.md) – move the entries from `## [Unreleased]` to
+`## [X.Y.Z] - date` – the *Auto release* workflow tags that commit `vX.Y.Z`
+and runs the release workflow. It builds `linux/amd64` and `linux/arm64`
+binaries and publishes them with that CHANGELOG section as release notes.
+Versions that are already tagged or not newer than the latest tag are
+ignored; a version with a suffix (`1.2.0-rc1`) becomes a pre-release.
+Installations with automatic updates install a new release at their next
+daily run.
+
+Manually, push a tag or use *Actions → Release → Run workflow* on `main` with
+the tag (e.g. `v0.5.0`): it creates the tag and the release.
 
 ```sh
 git tag v0.5.0 && git push origin v0.5.0

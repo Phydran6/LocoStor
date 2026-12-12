@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Automatic releases**: a new version section in `CHANGELOG.md` on `main` is tagged and released by itself (workflow *Auto release*)
+
 ## [0.6.0] - 2026-12-12
 
 ### Added
