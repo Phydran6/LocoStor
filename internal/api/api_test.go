@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/Phydran6/LocoStor/internal/auth"
+	"github.com/Phydran6/LocoStor/internal/sso"
 )
 
 func testServer(t *testing.T) http.Handler {
@@ -104,5 +105,34 @@ func TestAPIProtection(t *testing.T) {
 	rec = do(h, "POST", "/api/auth/password", `{"current":"x","new":"y"}`, map[string]string{"Cookie": session, "Content-Type": "text/plain", "X-Requested-With": "LocoStor"})
 	if rec.Code != http.StatusUnsupportedMediaType {
 		t.Errorf("non-JSON body accepted: %d", rec.Code)
+	}
+}
+
+func TestSSOEndpoints(t *testing.T) {
+	store, err := auth.NewMemStore("admin", "correct horse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Version: "1.0.0", Auth: auth.New(store, ""), SSO: sso.New(t.TempDir()+"/sso.json", "nas"), Web: fstest.MapFS{"index.html": {Data: []byte("app")}}}
+	h := s.Handler()
+	if rec := do(h, "GET", "/api/auth/me", "", nil); !strings.Contains(rec.Body.String(), `"sso":false`) {
+		t.Errorf("me: %s", rec.Body.String())
+	}
+	// Not set up: back to the login page with an explanation, no session.
+	rec := do(h, "GET", "/api/auth/sso/login", "", nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "/?sso_error=1") || strings.Contains(rec.Header().Get("Set-Cookie"), auth.CookieName+"=") {
+		t.Errorf("login when not set up: %d %q %s", rec.Code, rec.Header().Get("Set-Cookie"), rec.Body.String())
+	}
+	rec = do(h, "GET", "/api/auth/sso/callback?code=x&state=y", "", map[string]string{"Cookie": "locostor_sso=y"})
+	if !strings.Contains(rec.Body.String(), "sso_error") || strings.Contains(rec.Header().Get("Set-Cookie"), auth.CookieName) {
+		t.Errorf("callback when not set up: %q %s", rec.Header().Get("Set-Cookie"), rec.Body.String())
+	}
+	for _, p := range []string{"/api/auth/sso", "/api/auth/sso/setup"} {
+		if rec := do(h, "GET", p, "", nil); rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s without session: %d", p, rec.Code)
+		}
+	}
+	if rec := do(h, "POST", "/api/auth/sso/setup", "", jsonHdr); rec.Code != http.StatusUnauthorized {
+		t.Errorf("setup without session: %d", rec.Code)
 	}
 }

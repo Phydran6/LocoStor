@@ -21,6 +21,7 @@
 - **Patch automation** – daily updates of LocoStor, the container's packages and (optionally) the Proxmox host, with a **live terminal** in the web UI; SHA-256 verified self-update and rollback
 - **Notifications** – RAID, SMART, temperature, free space and updates by **e-mail** (assistant with *Sign in with Microsoft/Google*, presets for WEB.DE, GMX, Telekom, …) or **Telegram** (@BotFather bot, connected with one link)
 - **Active Directory / LDAP** – domain accounts and groups for the shares
+- **Sign in with Microsoft 365** – single sign-on with Entra ID; an assistant creates the app registration (with the LocoStor logo) and everything else automatically after one administrator sign-in
 - **Secure login** – username + password, **passkeys**, optional two-factor login (TOTP) with recovery codes
 - **HTTPS** – built in, via Caddy or Nginx Proxy Manager, or behind your own reverse proxy – chosen during install
 - Dark mode, responsive layout, single binary without dependencies
@@ -130,6 +131,44 @@ security key. Browsers only allow passkeys on **HTTPS with a trusted
 certificate and a host name** (not an IP address), e.g. via Caddy or Nginx
 Proxy Manager with a domain.
 
+## Sign in with Microsoft 365
+
+*Settings → Sign in with Microsoft 365 → Set up* starts an assistant. Sign in
+once with a Microsoft 365 **Global Administrator** or **Cloud Application
+Administrator** (device code, like the mail assistant) – LocoStor does the
+rest through Microsoft Graph:
+
+1. creates the app registration **LocoStor (*hostname*)** in your Entra ID,
+   single tenant, with the LocoStor logo and the address you opened LocoStor
+   with as redirect URI (`https://…/api/auth/sso/callback`),
+2. adds a client secret (2 years, or shorter if your tenant limits it) –
+   stored only in `/var/lib/locostor/sso.json` (mode 0600),
+3. creates the enterprise app with *Assignment required*, so only assigned
+   users can sign in,
+4. grants the sign-in permissions `openid profile email User.Read` for the
+   organization (admin consent),
+5. assigns your account the app role **LocoStor administrator**.
+
+The login page then shows **Sign in with Microsoft** (authorization code flow
+with PKCE; the ID token's signature, issuer, tenant, audience, nonce and the
+role `LocoStor.Admin` are checked). Your organization's MFA and Conditional
+Access apply. To allow more people, assign users or groups to the role in the
+Entra admin center: *Enterprise apps → LocoStor (…) → Users and groups* (the
+settings card links there). Password and passkey login keep working as a
+fallback.
+
+The setup signs in through Microsoft's own *Microsoft Graph Command Line
+Tools* client and asks for `Application.ReadWrite.All`,
+`AppRoleAssignment.ReadWrite.All` and `DelegatedPermissionGrant.ReadWrite.All`
+for that one sign-in; the token is used for the setup only and not stored.
+
+Requirements: LocoStor is opened via **HTTPS** (Microsoft accepts plain HTTP
+only for `localhost`) and can reach `login.microsoftonline.com` and
+`graph.microsoft.com`. Running the assistant again reuses the app
+registration, renews the secret (the old one is removed) and adds the address
+you are using now – do that before the secret expires (the card shows the
+date).
+
 ## Active Directory / LDAP
 
 *Integrations → AD / LDAP* joins the container to an Active Directory domain
@@ -167,6 +206,8 @@ Manager does this by default).
 ## Security
 
 - Passkeys (WebAuthn) as password-less, phishing-proof login.
+- Optional sign-in with Microsoft 365 (OpenID Connect, PKCE, signed ID token,
+  limited to one tenant and the app role *LocoStor administrator*).
 - Username + password (bcrypt), optional **two-factor login** with an
   authenticator app (TOTP, RFC 6238) and ten single-use recovery codes
   (stored hashed). Set it up under *Settings*.

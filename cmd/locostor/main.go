@@ -32,6 +32,7 @@ import (
 	"github.com/Phydran6/LocoStor/internal/raid"
 	"github.com/Phydran6/LocoStor/internal/smart"
 	"github.com/Phydran6/LocoStor/internal/smb"
+	"github.com/Phydran6/LocoStor/internal/sso"
 	"github.com/Phydran6/LocoStor/internal/sysexec"
 	"github.com/Phydran6/LocoStor/internal/sysinfo"
 	"github.com/Phydran6/LocoStor/internal/system"
@@ -432,6 +433,7 @@ func cmdServe(args []string) error {
 	server := &api.Server{
 		Directory:   dir,
 		Notify:      notifier,
+		SSO:         sso.New(filepath.Join(stateDir, "sso.json"), hostname),
 		Maintenance: maint,
 		Version:     version,
 		Demo:        *demoMode,

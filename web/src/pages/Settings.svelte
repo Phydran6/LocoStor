@@ -5,6 +5,7 @@
   import Badge from '../components/Badge.svelte';
   import Modal from '../components/Modal.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import SsoCard from '../components/SsoCard.svelte';
   import { api, session } from '../lib/api.svelte.js';
   import { toast, theme, setTheme } from '../lib/ui.svelte.js';
   import { createPasskey, passkeyProblem } from '../lib/passkey.js';
@@ -190,6 +191,8 @@
 <PageHeader title="Settings" />
 
 <div class="grid max-w-5xl gap-4 lg:grid-cols-2">
+  <SsoCard />
+
   <section class="card lg:col-span-2">
     <div class="card-header">
       <h2 class="card-title">Two-factor login</h2>
