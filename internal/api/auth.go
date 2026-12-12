@@ -74,6 +74,7 @@ func (s *Server) writeMe(w http.ResponseWriter, loggedIn bool) {
 		"version":   s.Version,
 		"demo":      s.Demo,
 		"passkeys":  s.Auth.HasPasskeys(),
+		"sso":       s.SSO.Enabled(),
 	})
 }
 

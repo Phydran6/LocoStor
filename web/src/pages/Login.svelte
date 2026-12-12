@@ -1,5 +1,6 @@
 <script>
   import Icon from '../components/Icon.svelte';
+  import MicrosoftLogo from '../components/MicrosoftLogo.svelte';
   import logo from '../assets/logo.png';
   import { api, session } from '../lib/api.svelte.js';
   import { getPasskey, passkeyProblem } from '../lib/passkey.js';
@@ -24,8 +25,25 @@
   let password = $state('');
   let code = $state('');
   let mfaToken = $state('');
-  let error = $state('');
+  let error = $state(takeSsoError());
   let busy = $state(false);
+
+  // A failed sign-in with Microsoft comes back as /?sso_error=1 with the
+  // message in a short-lived cookie set by the server.
+  function takeSsoError() {
+    if (!new URLSearchParams(location.search).has('sso_error')) return '';
+    history.replaceState(null, '', location.pathname + location.hash);
+    const c = document.cookie.split('; ').find((x) => x.startsWith('locostor_sso_error='));
+    if (!c) return '';
+    document.cookie = 'locostor_sso_error=; Path=/; Max-Age=0; SameSite=Lax';
+    let msg = '';
+    try {
+      msg = decodeURIComponent(c.slice(c.indexOf('=') + 1).replace(/\+/g, ' '));
+    } catch {
+      return 'Sign-in with Microsoft failed.';
+    }
+    return msg.charAt(0).toUpperCase() + msg.slice(1);
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -106,8 +124,15 @@
     </button>
     {#if mfaToken}
       <button type="button" class="w-full text-center text-xs text-zinc-500 hover:text-zinc-300" onclick={back}>Back</button>
-    {:else if session.passkeys}
+    {:else if session.passkeys || session.sso}
       <div class="flex items-center gap-2 py-1 text-xs text-zinc-600"><span class="h-px flex-1 bg-ink-800"></span>or<span class="h-px flex-1 bg-ink-800"></span></div>
+    {/if}
+    {#if !mfaToken && session.sso}
+      <a href="/api/auth/sso/login" class="btn w-full border border-ink-700 bg-ink-900 py-2 text-zinc-200 hover:bg-ink-800">
+        <MicrosoftLogo />Sign in with Microsoft
+      </a>
+    {/if}
+    {#if !mfaToken && session.passkeys}
       <button type="button" class="btn w-full border border-ink-700 bg-ink-900 py-2 text-zinc-200 hover:bg-ink-800" onclick={passkeyLogin} disabled={busy || !!passkeyIssue}>
         <Icon name="fingerprint" size={16} />Sign in with a passkey
       </button>

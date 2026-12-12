@@ -214,6 +214,13 @@ func (m *Manager) newSession() string {
 	return token
 }
 
+// NewSession starts a session for a login that was verified elsewhere
+// (sign-in with Microsoft).
+func (m *Manager) NewSession(ip string) string {
+	m.clearFails(ip)
+	return m.newSession()
+}
+
 // saveLocked persists sessions; m.mu must be held.
 func (m *Manager) saveLocked() {
 	if m.sessionFile == "" {

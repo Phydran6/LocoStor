@@ -21,6 +21,7 @@ import (
 	"github.com/Phydran6/LocoStor/internal/raid"
 	"github.com/Phydran6/LocoStor/internal/smart"
 	"github.com/Phydran6/LocoStor/internal/smb"
+	"github.com/Phydran6/LocoStor/internal/sso"
 	"github.com/Phydran6/LocoStor/internal/sysexec"
 	"github.com/Phydran6/LocoStor/internal/sysinfo"
 	"github.com/Phydran6/LocoStor/internal/tasks"
@@ -41,7 +42,9 @@ type Server struct {
 	// Maintenance is the patch automation (system + LocoStor updates).
 	Maintenance *maintenance.Manager
 	Notify      *notify.Manager
-	Directory   *directory.Manager
+	// SSO is "Sign in with Microsoft" (nil = not available).
+	SSO       *sso.Manager
+	Directory *directory.Manager
 	// Run executes system commands (folder permissions, ...).
 	Run     sysexec.Runner
 	NFS     *nfs.Manager
@@ -68,6 +71,8 @@ func (s *Server) Handler() http.Handler {
 	public.HandleFunc("GET /api/auth/me", s.me)
 	public.HandleFunc("POST /api/auth/passkey/begin", s.passkeyLoginBegin)
 	public.HandleFunc("POST /api/auth/passkey/finish", s.passkeyLoginFinish)
+	public.HandleFunc("GET /api/auth/sso/login", s.ssoLogin)
+	public.HandleFunc("GET "+sso.CallbackPath, s.ssoCallback)
 
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/auth/account", s.account)
@@ -86,6 +91,7 @@ func (s *Server) Handler() http.Handler {
 	s.smbRoutes(api)
 	s.systemRoutes(api)
 	s.notifyRoutes(api)
+	s.ssoRoutes(api)
 	s.directoryRoutes(api)
 	if s.Tasks != nil {
 		api.Handle("/api/tasks", http.StripPrefix("/api", s.Tasks.Handler()))
