@@ -63,6 +63,8 @@ type Manager struct {
 	Clients OAuthClients
 
 	mu      sync.Mutex
+	histMu  sync.Mutex     // orders history file writes
+	sends   sync.WaitGroup // messages being sent in the background
 	cfg     Config
 	history []Message
 	oauth   *pendingOAuth
@@ -132,12 +134,17 @@ func (m *Manager) Notify(kind, severity, title, body string) {
 	if rank[severity] < rank[m.Events().MinSeverity] && kind != "test" {
 		return
 	}
+	m.sends.Add(1)
 	go func() {
+		defer m.sends.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		_, _ = m.Send(ctx, kind, severity, title, body)
 	}()
 }
+
+// Wait blocks until messages started by Notify are sent and recorded.
+func (m *Manager) Wait() { m.sends.Wait() }
 
 // Send delivers a message to all enabled channels now.
 func (m *Manager) Send(ctx context.Context, kind, severity, title, body string) (Message, error) {
@@ -158,6 +165,9 @@ func (m *Manager) Send(ctx context.Context, kind, severity, title, body string) 
 			msg.Sent = append(msg.Sent, "telegram")
 		}
 	}
+	// The file is written under histMu, so a slower writer cannot replace
+	// a newer history with an older one.
+	m.histMu.Lock()
 	m.mu.Lock()
 	m.history = append([]Message{msg}, m.history...)
 	if len(m.history) > 100 {
@@ -168,6 +178,7 @@ func (m *Manager) Send(ctx context.Context, kind, severity, title, body string) 
 	if m.histPath != "" {
 		_ = fsutil.WriteJSON(m.histPath, hist, 0o600)
 	}
+	m.histMu.Unlock()
 	for _, e := range msg.Errors {
 		log.Printf("notification %q: %s", title, e)
 	}
