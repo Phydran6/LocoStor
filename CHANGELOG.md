@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
 ### Added
 
 - **Sign in with Microsoft 365** (single sign-on with Entra ID): an assistant under *Settings* needs only one sign-in of a Microsoft 365 administrator and then sets up everything by itself through Microsoft Graph – the app registration *LocoStor (hostname)* with the LocoStor logo and the redirect address, a client secret, the enterprise app with *Assignment required*, admin consent for `openid profile email User.Read` and the app role *LocoStor administrator* for the administrator. The login page then offers *Sign in with Microsoft* (authorization code flow with PKCE, verified ID token, only users with the role). More users or groups are assigned in Entra ID; running the assistant again renews the secret and adds further addresses
@@ -137,7 +139,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installer script, systemd unit and Proxmox setup guide
 - GitHub Actions for CI and releases (linux/amd64, linux/arm64)
 
-[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Phydran6/LocoStor/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/Phydran6/LocoStor/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Phydran6/LocoStor/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Phydran6/LocoStor/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Phydran6/LocoStor/compare/v0.3.0...v0.4.0
