@@ -30,6 +30,7 @@ func waitHistory(t *testing.T, m *Manager, n int) []Message {
 func TestMonitor(t *testing.T) {
 	dir := t.TempDir()
 	m := New(filepath.Join(dir, "n.json"), filepath.Join(dir, "h.json"), "nas")
+	t.Cleanup(m.Wait) // runs before TempDir removes the files being written
 	health := "ok"
 	temp := 40
 	mo := &Monitor{N: m,

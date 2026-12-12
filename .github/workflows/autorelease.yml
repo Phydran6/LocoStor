@@ -3,7 +3,8 @@ name: Auto release
 # When main gets a new version in CHANGELOG.md (the first "## [X.Y.Z]"
 # heading below "Unreleased"), tag that commit vX.Y.Z and run the release
 # workflow. Versions that are already tagged, or not newer than the latest
-# tag, are ignored - so editing older entries releases nothing.
+# tag, are ignored - so editing older entries releases nothing. A tag
+# whose release failed is released again on the next run.
 on:
   push:
     branches: [main]
@@ -22,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      create: ${{ steps.version.outputs.create }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,12 +31,20 @@ jobs:
 
       - name: New version in CHANGELOG.md?
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?\]' CHANGELOG.md | sed -E 's/^## \[(.*)\]$/\1/' || true)
           if [ -z "$version" ]; then echo "no version in CHANGELOG.md"; exit 0; fi
           tag="v$version"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent 2>/dev/null; then
             echo "$tag is already released"; exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is tagged but has no release - releasing it"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "create=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           latest=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n1)
           if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$tag" | sort -V | tail -n1)" != "$tag" ]; then
@@ -42,9 +52,10 @@ jobs:
           fi
           echo "New version: $tag (latest: ${latest:-none})"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "create=true" >> "$GITHUB_OUTPUT"
 
       - name: Create the tag
-        if: steps.version.outputs.tag != ''
+        if: steps.version.outputs.create == 'true'
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
