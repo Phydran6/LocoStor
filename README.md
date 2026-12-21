@@ -32,17 +32,19 @@ Everything else in those files stays as it is.
 
 ## Installation
 
-Create a **privileged** Debian container in Proxmox – no further setup
-needed. Then run this on the Proxmox **host** shell:
+Run this on the Proxmox **host** shell – no preparation needed:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Phydran6/LocoStor/main/scripts/install.sh | sh
 ```
 
-The installer asks for the container ID and how the web UI should be reached
-(HTTP or one of the HTTPS options below), mounts the RAID, passes the disks
-through for SMART, installs LocoStor in the container and asks for the admin
-username and password. It prints the address to open at the end.
+The installer creates a Debian container (or uses an existing one) and asks
+for everything it needs: ID, host name, template, storage, disk, CPU, memory,
+network (bridge, VLAN, DHCP or static IP), the storage to share, how the web
+UI should be reached (HTTP or one of the HTTPS options below) and the admin
+login. It shows a summary before it changes anything, then mounts the RAID,
+passes the disks through for SMART, installs LocoStor and prints the address
+to open.
 
 Details, manual setup and troubleshooting: **[docs/proxmox.md](docs/proxmox.md)**.
 Run inside a container, the same command installs LocoStor only there.

@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The installer creates the container**: the one-liner on the Proxmox host now asks for everything (ID, host name, template, storage, disk, CPU, memory, bridge, VLAN, DHCP or static IP, paths to share, HTTPS, admin login), shows a summary and then creates the container and installs LocoStor into it. Existing containers still work; `sh -s -- new` skips the selection
 - **Automatic releases**: a new version section in `CHANGELOG.md` on `main` is tagged and released by itself (workflow *Auto release*); a tag whose release failed is released again on the next run
 
 ### Fixed
 
+- Installer: the HTTPS choice was ignored and ended up as the admin username; containers with snapshots were rejected; without a terminal it stopped without a message
 - Notification history: two alerts sent at the same time could save the history file in the wrong order, so the older state won
 
 ## [0.6.0] - 2026-12-12
