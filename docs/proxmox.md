@@ -6,43 +6,59 @@ disks are passed through so `smartctl` can read them.
 
 The installer does all of that for you.
 
-## 1. Create a container
+## Run the installer on the host
 
-In the Proxmox UI: **Create CT**, use a Debian 12/13 template and **untick
-"Unprivileged container"**. 1 core, 512 MB RAM and 4 GB disk are plenty.
-Nothing else needs to be configured.
-
-## 2. Run the installer on the host
-
-Open the shell of the Proxmox **host** (not the container) and run:
+Open the shell of the Proxmox **host** (not a container) and run:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Phydran6/LocoStor/main/scripts/install.sh | sh
 ```
 
-It asks for the container ID (or pass it: `… | sh -s -- 105`) and how the web
-UI should be reached (see [HTTPS](../README.md#https); after 10 seconds it
-continues with plain HTTP on port 8080), then:
+Press Enter at the first question to create a new container, or enter the ID
+of an existing one. To skip that question, append `-s -- new` or `-s -- 105`
+to `sh`.
 
-1. finds the active mdadm arrays, their mount points and member disks,
-2. shows what it is going to change and asks for confirmation,
-3. adds the mount points (`mpN`) and disks (`devN`) to the container,
-4. allows raw disk access for SMART (`lxc.cap.drop` override),
-5. installs the host agent (`locostor-host.service`) and mounts its socket
+For a new container it asks for the following; Enter accepts the default:
+
+| Question | Default |
+| --- | --- |
+| Container ID, host name | next free ID, `locostor` |
+| root password for the console | none (`pct enter <ID>` always works) |
+| Template | newest Debian, downloaded if needed |
+| Storage, disk size | first storage for containers, 8 GB |
+| CPU cores, memory | 1 core, 1024 MB |
+| Bridge, VLAN tag | first bridge, no VLAN |
+| IPv4 address, gateway, DNS | DHCP |
+| Host paths to share | the mounted mdadm arrays; add others such as ZFS datasets |
+| SMART for disks outside the RAID | no |
+| How the web UI is reached (see [HTTPS](../README.md#https)) | HTTP on port 8080 (after 10 seconds) |
+| Admin username and password | `admin`, no default password |
+
+Then it shows what it is going to do and asks for confirmation. Nothing is
+changed before that. It
+
+1. creates the privileged container (with nesting, which systemd in Debian 13
+   needs),
+2. adds the mount points (`mpN`) and disks (`devN`) to the container,
+3. allows raw disk access for SMART (`lxc.cap.drop` override),
+4. installs the host agent (`locostor-host.service`) and mounts its socket
    directory `/var/lib/locostor-host` into the container, so the web UI can
    show and edit the host's own SMB/NFS shares,
-6. restarts the container and installs LocoStor inside,
-7. asks for the admin username and password.
+5. starts the container, installs LocoStor inside and prints the address.
 
-At the end it prints the address to open.
+### Existing container
+
+It must be a **privileged** Debian or Ubuntu container (*Unprivileged
+container* unticked). It is restarted if its configuration changes, and the
+admin login is asked for after that.
 
 Running the installer again is safe: existing settings are kept and
 LocoStor is updated to the latest release.
 
 ### Without RAID
 
-If no mounted mdadm array is found, the installer asks for a host path to
-share instead (e.g. `/mnt/data`).
+If no mounted mdadm array is found, the installer lists the other mounted
+file systems and asks for the host paths to share (e.g. `/mnt/data`).
 
 ## Existing shares
 
@@ -91,7 +107,7 @@ can also pin the list in `/etc/locostor/config.json`:
 | The NAS shows up twice in the network (e.g. LOCOSTOR and NAS2) | Both the host and the container run Samba. Set the name under *SMB shares → In the network*; with *Automatic* the container only appears while it shares something. |
 | Passkey button is disabled | Passkeys need HTTPS with a trusted certificate and a host name, not an IP address. |
 | Domain join fails | The container's DNS server must be the domain controller: Proxmox → container → DNS. |
-| "container is unprivileged" | Create a new container with *Unprivileged container* unticked. |
+| "container is unprivileged" | Run the installer again and let it create a new container. |
 | `nfs-ganesha` fails to start | `journalctl -u nfs-ganesha`. With AppArmor errors add `lxc.apparmor.profile: unconfined` to the container config. |
 | NFSv3 clients cannot mount | NFSv3 needs `rpcbind`: `apt-get install rpcbind`. NFSv4 works without it. |
 | Disk letters changed after a reboot | Run the installer on the host again. |
