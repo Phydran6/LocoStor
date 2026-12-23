@@ -17,6 +17,11 @@
 # "username\npassword\n" on stdin.
 set -eu
 
+# The host's language is passed on to the container, where it is usually not
+# installed (perl and apt then print warnings). C.UTF-8 always exists.
+export LC_ALL=C.UTF-8
+unset LANGUAGE
+
 REPO="Phydran6/LocoStor"
 RAW="https://raw.githubusercontent.com/$REPO/main"
 BIN=/usr/local/bin/locostor
