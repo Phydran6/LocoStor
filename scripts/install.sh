@@ -470,6 +470,30 @@ list_storages() {
     awk 'NR > 1 && $3 == "active" { printf "%s (%s, %.0f GB free)\n", $1, $2, $6 / 1048576 }'
 }
 
+# disabled_storages content: switched-off storages that would allow it.
+# "pvesm status -content" leaves them out, so read the configuration.
+disabled_storages() {
+  awk -v want="$1" '
+    function flush() { if (id != "" && off && allowed) print id }
+    /^[a-z]+:/ { flush(); id = $2; off = allowed = 0; next }
+    $1 == "disable" { off = ($2 != "0") }
+    $1 == "content" {
+      n = split($2, types, ",")
+      for (i = 1; i <= n; i++) if (types[i] == want) allowed = 1
+    }
+    END { flush() }' "${STORAGE_CFG:-/etc/pve/storage.cfg}" 2>/dev/null
+}
+
+# need_storage content label: stop with the actual reason if none is usable
+need_storage() {
+  [ -z "$(list_storages "$1")" ] || return 0
+  off=$(disabled_storages "$1" | head -n 1)
+  [ -z "$off" ] || die "storage '$off' allows $2 but is disabled - tick 'Enable' under Datacenter -> Storage -> $off, or run: pvesm set $off --disable 0"
+  down=$(pvesm status -content "$1" 2>/dev/null | awk 'NR > 1 && $3 == "inactive" { print $1; exit }')
+  [ -z "$down" ] || die "storage '$down' allows $2 but is not active - check it with: pvesm status"
+  die "no storage allows $2 (Datacenter -> Storage -> Edit -> Content)"
+}
+
 # list_templates: newest Debian (12+) and Ubuntu LTS templates, downloaded or
 # available, Debian first
 list_templates() {
@@ -486,6 +510,8 @@ list_templates() {
 ask_new_container() {
   tty_ok || die "no terminal for input - creating a container needs answers"
   [ "$(uname -m)" = x86_64 ] || die "creating a container is only supported on x86_64 - create one yourself and pass its ID"
+  need_storage vztmpl "container templates"
+  need_storage rootdir "containers"
   say "New container (press Enter to accept the value in brackets)"
   next=$(pvesh get /cluster/nextid 2>/dev/null | tr -cd '0-9')
   while :; do
@@ -531,14 +557,12 @@ ask_new_container() {
   done
   CT_TEMPLATE_STORAGE=""
   if [ -z "$CT_TEMPLATE_VOL" ]; then
-    [ -n "$list" ] || die "no storage allows container templates (Datacenter -> Storage -> Content)"
     pick "Storage for the template" "$list"
     CT_TEMPLATE_STORAGE=$REPLY
     CT_TEMPLATE_VOL="$REPLY:vztmpl/$CT_TEMPLATE"
   fi
 
   list=$(list_storages rootdir)
-  [ -n "$list" ] || die "no storage allows containers (Datacenter -> Storage -> Content)"
   pick "Storage for the container" "$list"
   CT_STORAGE=$REPLY
   ask_number "Disk size in GB (system only, your data stays on the host)" 8 4 1000
