@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Installer: with the storage for container templates disabled it claimed that no storage allows templates; it now names the disabled or inactive storage and how to enable it, before asking any questions
 - Installer: the HTTPS choice was ignored and ended up as the admin username; containers with snapshots were rejected; without a terminal it stopped without a message
 - Notification history: two alerts sent at the same time could save the history file in the wrong order, so the older state won
 
