@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
 ### Added
 
 - **RAID can be managed in the web UI**: add, replace and remove disks, check and repair, change the number of disks, use larger disks, extend the file system, rebuild speed, bitmap, and create, find, start, stop and delete arrays – for every mdadm array of the Proxmox host, no matter how it was created. Disks in use are never offered, old data must be confirmed before it is erased, and a disk the array still needs cannot be removed. Needs the host agent of this version (*Update → Proxmox host agent*)
@@ -153,7 +155,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installer script, systemd unit and Proxmox setup guide
 - GitHub Actions for CI and releases (linux/amd64, linux/arm64)
 
-[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Phydran6/LocoStor/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Phydran6/LocoStor/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/Phydran6/LocoStor/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Phydran6/LocoStor/compare/v0.5.0...v0.5.1
