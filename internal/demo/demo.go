@@ -69,6 +69,8 @@ func (r *Runner) Run(_ context.Context, _ string, name string, args ...string) (
 			delete(r.users, user)
 		}
 		return nil, nil
+	case "lsblk":
+		return []byte(lsblk), nil
 	case "smartctl":
 		return smartctl(args), nil
 	case "getent":
@@ -149,6 +151,20 @@ md1 : active raid5 sde[3] sdd[1] sdc[0]
 
 unused devices: <none>
 `
+
+const lsblk = `{"blockdevices":[
+	{"kname":"sda","type":"disk","size":4000787030016,"model":"WDC WD40EFRX-68N32N0","serial":"DEMO-A1","tran":"sata","rota":true,"ro":false,"fstype":"linux_raid_member","uuid":"aaaa","children":[
+		{"kname":"md0","type":"raid1","size":4000651739136,"fstype":"ext4","uuid":"fs-0","mountpoint":"/mnt/raid"}]},
+	{"kname":"sdb","type":"disk","size":4000787030016,"model":"WDC WD40EFRX-68N32N0","serial":"DEMO-B2","tran":"sata","rota":true,"ro":false,"fstype":"linux_raid_member","uuid":"aaaa","children":[
+		{"kname":"md0","type":"raid1","size":4000651739136,"fstype":"ext4","uuid":"fs-0","mountpoint":"/mnt/raid"}]},
+	{"kname":"sdc","type":"disk","size":4000787030016,"model":"ST4000VN008-2DR166","serial":"DEMO-C3","tran":"usb","rota":true,"ro":false,"fstype":"linux_raid_member","uuid":"bbbb"},
+	{"kname":"sdd","type":"disk","size":4000787030016,"model":"ST4000VN008-2DR166","serial":"DEMO-D4","tran":"usb","rota":true,"ro":false,"fstype":"linux_raid_member","uuid":"bbbb"},
+	{"kname":"sde","type":"disk","size":4000787030016,"model":"ST4000VN008-2DR166","serial":"DEMO-E5","tran":"sata","rota":true,"ro":false,"fstype":"linux_raid_member","uuid":"bbbb"},
+	{"kname":"sdf","type":"disk","size":4000787030016,"model":"ST4000VN008-2DR166","serial":"DEMO-F6","tran":"sata","rota":true,"ro":false},
+	{"kname":"sdg","type":"disk","size":4000787030016,"model":"TOSHIBA HDWG440","serial":"DEMO-G7","tran":"usb","rota":true,"ro":false,"children":[
+		{"kname":"sdg1","type":"part","size":4000785104896,"rota":true,"ro":false,"fstype":"ntfs","label":"Old backup"}]},
+	{"kname":"nvme0n1","type":"disk","size":1000204886016,"model":"Samsung SSD 980 PRO 1TB","serial":"DEMO-N1","tran":"nvme","rota":false,"ro":false,"children":[
+		{"kname":"nvme0n1p3","type":"part","size":999000000000,"rota":false,"ro":false,"fstype":"LVM2_member"}]}]}`
 
 const smbConf = `[global]
    workgroup = WORKGROUP
@@ -290,6 +306,17 @@ func Setup() (*Env, error) {
 	}
 	for name, content := range files {
 		if err := fsutil.WriteFileAtomic(filepath.Join(e.ProcDir, name), []byte(content), 0o644); err != nil {
+			return nil, err
+		}
+	}
+	for name, v := range map[string]string{
+		"md0/md/component_size": "3906886464", "md1/md/component_size": "3906886144",
+		"md0/md/sync_speed_min": "1000 (system)", "md0/md/sync_speed_max": "200000 (system)",
+		"md1/md/sync_speed_min": "1000 (system)", "md1/md/sync_speed_max": "200000 (system)",
+		"md0/md/dev-sda/slot": "0", "md0/md/dev-sdb/slot": "1",
+		"md1/md/dev-sdc/slot": "0", "md1/md/dev-sdd/slot": "1", "md1/md/dev-sde/slot": "2",
+	} {
+		if err := fsutil.WriteFileAtomic(filepath.Join(e.SysDir, "block", name), []byte(v), 0o644); err != nil {
 			return nil, err
 		}
 	}

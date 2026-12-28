@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **RAID can be managed in the web UI**: add, replace and remove disks, check and repair, change the number of disks, use larger disks, extend the file system, rebuild speed, bitmap, and create, find, start, stop and delete arrays – for every mdadm array of the Proxmox host, no matter how it was created. Disks in use are never offered, old data must be confirmed before it is erased, and a disk the array still needs cannot be removed. Needs the host agent of this version (*Update → Proxmox host agent*)
 - **The installer creates the container**: the one-liner on the Proxmox host now asks for everything (ID, host name, template, storage, disk, CPU, memory, bridge, VLAN, DHCP or static IP, paths to share, HTTPS, admin login), shows a summary and then creates the container and installs LocoStor into it. Existing containers still work; `sh -s -- new` skips the selection
 - **Automatic releases**: a new version section in `CHANGELOG.md` on `main` is tagged and released by itself (workflow *Auto release*); a tag whose release failed is released again on the next run
 
 ### Fixed
 
+- RAID: an array with more missing disks than its level can lose is now reported as *failed* instead of *degraded*, and a slot that is being rebuilt is no longer shown as missing
 - Installer: with the storage for container templates disabled it claimed that no storage allows templates; it now names the disabled or inactive storage and how to enable it, before asking any questions
 - Installer: the HTTPS choice was ignored and ended up as the admin username; containers with snapshots were rejected; without a terminal it stopped without a message
 - Notification history: two alerts sent at the same time could save the history file in the wrong order, so the older state won

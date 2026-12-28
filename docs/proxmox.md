@@ -116,6 +116,30 @@ can also pin the list in `/etc/locostor/config.json`:
 | Nginx Proxy Manager does not start | Docker needs nesting: `pct set <ID> -features nesting=1`, restart the container. |
 | Logs | `pct exec <ID> -- journalctl -u locostor -f` |
 
+## RAID on the host
+
+The RAID page manages all mdadm arrays of the Proxmox host, whether they were
+created with LocoStor, on the command line or by another system, on whole
+disks or on partitions. The changes are made by the host agent, so the
+installer must have run on the host once and the agent must be up to date
+(*Update → Proxmox host agent*).
+
+- **Replace a failed disk**: remove the faulty disk, connect the new one and
+  press *Add disk*. The rebuild starts by itself.
+- **Replace a working disk**: the *Replace* button in the row of the disk
+  copies it while it stays in use, so the redundancy is kept.
+- **Extend**: *Add disk*, then *Number of disks*, and when the reshape has
+  finished *Extend file system*. With larger disks: replace all of them one
+  after the other, then *Use full disk size* and *Extend file system*.
+
+Disks that are mounted, belong to LVM, ZFS, Ceph or another array, or are
+passed through to a VM are never offered. Disks with old data must be
+confirmed before they are erased. LocoStor refuses to remove a disk the array
+cannot do without.
+
+New arrays have no file system; format and mount them on the host and run the
+installer again to pass them to the container.
+
 ## Shares on the host
 
 Shares that run on the Proxmox host itself (Samba in `/etc/samba/smb.conf`,
