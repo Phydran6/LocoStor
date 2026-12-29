@@ -284,6 +284,7 @@ func (a *Apt) Install(t *tasks.Task, pkgs ...string) error {
 var Installable = map[string]string{
 	"wsdd":      "WS-Discovery, so Windows 10/11 lists the server in the network",
 	"acl":       "POSIX ACLs for folder permissions",
+	"mdadm":     "software RAID",
 	"smbclient": "test logins of SMB users",
 }
 

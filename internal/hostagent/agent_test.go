@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Phydran6/LocoStor/internal/nfs"
+	"github.com/Phydran6/LocoStor/internal/raid"
 	"github.com/Phydran6/LocoStor/internal/smb"
 	"github.com/Phydran6/LocoStor/internal/tasks"
 )
@@ -36,6 +37,8 @@ func TestAgentThroughProxy(t *testing.T) {
 		Tasks:   tasks.New("", "1.0.0"),
 		Demo:    true,
 	}
+	a.RAID = raid.NewManager(okRunner{}, a.Tasks)
+	a.RAID.HasTool = func(string) bool { return false }
 	// Unix socket paths are limited to ~100 bytes; keep it short.
 	sockDir, err := os.MkdirTemp("", "lsa")
 	if err != nil {
@@ -99,6 +102,10 @@ func TestAgentThroughProxy(t *testing.T) {
 	}
 	if rec := call("POST", "/nfs/exports", `{"export":{"path":"/srv/new","access":"RO"}}`); rec.Code != 200 {
 		t.Errorf("new export: %d %s", rec.Code, rec.Body)
+	}
+
+	if rec := call("POST", "/raid", `{"action":"add","array":"md0"}`); rec.Code != 400 || !strings.Contains(rec.Body.String(), "mdadm is not installed") {
+		t.Errorf("raid without mdadm: %d %s", rec.Code, rec.Body)
 	}
 
 	// Without a socket the UI learns that the host is not connected.

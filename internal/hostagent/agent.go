@@ -1,7 +1,7 @@
 // Package hostagent is the small service LocoStor runs on the Proxmox host.
 //
-// It lets the LocoStor container see and edit the host's own SMB and NFS
-// shares without taking them over: changes are made in place in smb.conf
+// It lets the LocoStor container manage the host's software RAID and edit
+// the host's own SMB and NFS shares without taking them over: changes are made in place in smb.conf
 // and /etc/exports, so the host stays the owner and manual edits keep
 // working. The agent only listens on a Unix socket that is bind-mounted
 // into the container; it is never reachable over the network.
@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Phydran6/LocoStor/internal/nfs"
+	"github.com/Phydran6/LocoStor/internal/raid"
 	"github.com/Phydran6/LocoStor/internal/smb"
 	"github.com/Phydran6/LocoStor/internal/smbapi"
 	"github.com/Phydran6/LocoStor/internal/sysexec"
@@ -43,6 +44,7 @@ type Agent struct {
 	NFS     *nfs.Kernel
 	Tasks   *tasks.Manager
 	Apt     *system.Apt
+	RAID    *raid.Manager
 	// Demo skips filesystem checks and changes.
 	Demo bool
 	// Updater updates the agent binary on request from the UI (optional).
@@ -54,6 +56,7 @@ const StateDir = "/var/lib/locostor-host"
 
 // New creates an agent for the real host configuration.
 func New(version string, run sysexec.Runner) *Agent {
+	tm := tasks.New(filepath.Join(StateDir, "tasks"), version)
 	return &Agent{
 		Version: version,
 		Run:     run,
@@ -62,7 +65,8 @@ func New(version string, run sysexec.Runner) *Agent {
 		// The host keeps announcing itself as before unless changed.
 		Network: smb.NewNetwork(run, "/etc/samba/smb.conf", filepath.Join(StateDir, "network.json"), smb.DiscoveryOn, false),
 		NFS:     nfs.NewKernel(run, "/etc/exports", false),
-		Tasks:   tasks.New(filepath.Join(StateDir, "tasks"), version),
+		Tasks:   tm,
+		RAID:    raid.NewManager(run, tm),
 		// Proxmox VE must be upgraded with dist-upgrade.
 		Apt: system.NewApt(filepath.Join(StateDir, "apt.json"), true),
 	}
@@ -82,7 +86,7 @@ type Info struct {
 }
 
 // Features of this agent version.
-var Features = []string{"share-access", "network", "users-v2", "tasks", "system-updates"}
+var Features = []string{"share-access", "network", "users-v2", "tasks", "system-updates", "raid"}
 
 // Handler returns the agent API.
 func (a *Agent) Handler() http.Handler {
@@ -186,6 +190,26 @@ func (a *Agent) Handler() http.Handler {
 			a.Network.Reconcile(t.Context())
 			return nil
 		})
+	})
+	mux.HandleFunc("GET /raid", func(w http.ResponseWriter, r *http.Request) {
+		o, err := a.RAID.Overview(r.Context())
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, o)
+	})
+	mux.HandleFunc("POST /raid", func(w http.ResponseWriter, r *http.Request) {
+		var body raid.Request
+		if !decode(w, r, &body) {
+			return
+		}
+		t, err := a.RAID.Start(r.Context(), body)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusAccepted, map[string]string{"task": t.Info().ID})
 	})
 	mux.Handle("GET /tasks", a.Tasks.Handler())
 	mux.Handle("GET /tasks/{id}", a.Tasks.Handler())

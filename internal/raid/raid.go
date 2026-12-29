@@ -20,7 +20,8 @@ import (
 type Member struct {
 	Name  string `json:"name"`
 	Index int    `json:"index"`
-	State string `json:"state"` // active, faulty, spare, write-mostly, replacement
+	Slot  int    `json:"slot"`  // position in the array, -1 = none or unknown
+	State string `json:"state"` // active, rebuilding, faulty, spare, write-mostly, replacement
 }
 
 // Array is one md array.
@@ -39,6 +40,7 @@ type Array struct {
 	Finish      string   `json:"finish,omitempty"`
 	Speed       string   `json:"speed,omitempty"`
 	ArrayState  string   `json:"array_state,omitempty"` // from sysfs
+	Bitmap      bool     `json:"bitmap"`
 	MismatchCnt int64    `json:"mismatch_cnt"`
 	Health      string   `json:"health"` // ok, degraded, rebuilding, failed, inactive
 }
@@ -109,6 +111,9 @@ func Parse(sc *bufio.Scanner) ([]Array, error) {
 			}
 			continue
 		}
+		if strings.HasPrefix(trimmed, "bitmap:") {
+			cur.Bitmap = true
+		}
 		if m := blocksRe.FindStringSubmatch(trimmed); m != nil {
 			n, _ := strconv.ParseInt(m[1], 10, 64)
 			cur.SizeBytes = n * 1024
@@ -169,7 +174,7 @@ func parseHeader(line string) *Array {
 				case "R":
 					st = "replacement"
 				}
-				a.Members = append(a.Members, Member{Name: m[1], Index: idx, State: st})
+				a.Members = append(a.Members, Member{Name: m[1], Index: idx, Slot: -1, State: st})
 			}
 		}
 	}
@@ -193,18 +198,44 @@ func enrich(a *Array, sysRoot string) {
 	if s := readSys(filepath.Join(dir, "mismatch_cnt")); s != "" {
 		a.MismatchCnt, _ = strconv.ParseInt(s, 10, 64)
 	}
-	if a.SyncAction == "" {
-		if s := readSys(filepath.Join(dir, "sync_action")); s != "" && s != "idle" {
-			a.SyncAction = s
+	// mdstat shows a repair as "resync".
+	if s := readSys(filepath.Join(dir, "sync_action")); s != "" && s != "idle" && (a.SyncAction == "" || (s == "repair" && a.SyncAction == "resync")) {
+		a.SyncAction = s
+	}
+	for i := range a.Members {
+		m := &a.Members[i]
+		dev := filepath.Join(dir, "dev-"+m.Name)
+		slot, err := strconv.Atoi(readSys(filepath.Join(dev, "slot")))
+		if err != nil {
+			continue
+		}
+		m.Slot = slot
+		// Not in sync yet, but already assigned to a slot.
+		if m.State == "active" && strings.Contains(readSys(filepath.Join(dev, "state")), "spare") {
+			m.State = "rebuilding"
 		}
 	}
+}
+
+// dead reports whether more disks are missing than the level can lose.
+func dead(a *Array) bool {
+	missing := a.RaidDisks - a.ActiveDisks
+	switch a.Level {
+	case "raid4", "raid5":
+		return missing > 1
+	case "raid6":
+		return missing > 2
+	case "raid10":
+		return missing > a.RaidDisks/2 || a.ArrayState == "broken"
+	}
+	return (a.RaidDisks > 0 && a.ActiveDisks == 0) || a.ArrayState == "broken"
 }
 
 func health(a *Array) string {
 	switch {
 	case a.State != "active":
 		return "inactive"
-	case a.RaidDisks > 0 && a.ActiveDisks == 0:
+	case dead(a):
 		return "failed"
 	case a.SyncAction == "recovery" || a.SyncAction == "reshape" || strings.HasPrefix(a.SyncAction, "recovery"):
 		return "rebuilding"

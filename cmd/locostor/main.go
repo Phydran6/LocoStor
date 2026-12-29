@@ -307,6 +307,10 @@ func cmdServe(args []string) error {
 		hostTasks.Exec = demo.Exec
 		hostApt := system.NewApt(filepath.Join(env.Dir, "host-apt.json"), true)
 		hostApt.Demo = true
+		hostRAID := raid.NewManager(run, hostTasks)
+		hostRAID.ProcRoot, hostRAID.SysRoot, hostRAID.QemuDir = env.ProcDir, env.SysDir, ""
+		hostRAID.HasTool = func(string) bool { return true }
+		hostRAID.Demo = true
 		hostHandler = (&hostagent.Agent{
 			Version: version,
 			Run:     run,
@@ -316,6 +320,7 @@ func cmdServe(args []string) error {
 			NFS:     nfs.NewKernel(run, env.HostExports, true),
 			Tasks:   hostTasks,
 			Apt:     hostApt,
+			RAID:    hostRAID,
 			Demo:    true,
 		}).Handler()
 		host = hostHandler

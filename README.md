@@ -16,7 +16,7 @@
 - **NFS exports** – manage NFS-Ganesha exports (NFSv3/v4, client lists, squash)
 - **Shares of the Proxmox host** – the host's own SMB shares, Samba users and NFS exports are shown and can be edited; changes are made in place, so the host stays in charge and manual edits keep working
 - **Existing shares in the container** – shares from `smb.conf`, `ganesha.conf` and `/etc/exports` are detected and can be taken over
-- **RAID status** – read-only view of the host's mdadm arrays incl. rebuild progress
+- **RAID** – manage the host's mdadm arrays, no matter how they were created: add, replace and remove disks, extend, check, create and delete arrays, with rebuild progress
 - **SMART** – disk health via `smartctl`, USB disks via `-d sat`, sleeping disks are not woken up
 - **Patch automation** – daily updates of LocoStor, the container's packages and (optionally) the Proxmox host, with a **live terminal** in the web UI; SHA-256 verified self-update and rollback
 - **Notifications** – RAID, SMART, temperature, free space and updates by **e-mail** (assistant with *Sign in with Microsoft/Google*, presets for WEB.DE, GMX, Telekom, …) or **Telegram** (@BotFather bot, connected with one link)
@@ -287,7 +287,7 @@ cmd/locostor/     entry point, CLI
 internal/api      REST API + static file serving
 internal/smb      Samba shares and users
 internal/nfs      NFS-Ganesha exports
-internal/raid     /proc/mdstat parser
+internal/raid     mdadm arrays: status and management
 internal/smart    smartctl JSON parser
 internal/update   GitHub Releases self-update
 internal/maintenance  daily patch automation
