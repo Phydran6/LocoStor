@@ -15,6 +15,7 @@ import (
 
 	"github.com/Phydran6/LocoStor/internal/auth"
 	"github.com/Phydran6/LocoStor/internal/directory"
+	"github.com/Phydran6/LocoStor/internal/hostagent"
 	"github.com/Phydran6/LocoStor/internal/maintenance"
 	"github.com/Phydran6/LocoStor/internal/nfs"
 	"github.com/Phydran6/LocoStor/internal/notify"
@@ -59,6 +60,10 @@ type Server struct {
 	// Host forwards /api/host/* to the agent on the Proxmox host
 	// (prefix stripped). Nil means no host connection.
 	Host http.Handler
+	// HostClient talks to the same agent for the health check.
+	HostClient *hostagent.Client
+	// TLSCert is the HTTPS certificate file (empty = plain HTTP).
+	TLSCert string
 }
 
 // Handler returns the root HTTP handler.
@@ -86,6 +91,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/auth/passkeys/finish", s.passkeyRegisterFinish)
 	api.HandleFunc("POST /api/auth/passkeys/delete", s.passkeyDelete)
 	api.HandleFunc("GET /api/dashboard", s.dashboard)
+	api.HandleFunc("GET /api/health", s.health)
 	api.HandleFunc("GET /api/about", s.about)
 
 	s.smbRoutes(api)

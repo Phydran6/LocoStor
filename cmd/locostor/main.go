@@ -456,6 +456,10 @@ func cmdServe(args []string) error {
 		SysInfo:     sysInfo,
 		Web:         web.Dist(),
 		Host:        host,
+		HostClient:  hostClient,
+	}
+	if useTLS {
+		server.TLSCert = cfg.TLSCert
 	}
 	srv.Handler = server.Handler()
 

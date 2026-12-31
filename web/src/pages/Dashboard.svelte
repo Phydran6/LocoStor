@@ -6,7 +6,7 @@
   import State from '../components/State.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import { api } from '../lib/api.svelte.js';
-  import { bytes, capacity, duration, percent, tone } from '../lib/format.js';
+  import { bytes, capacity, duration, percent, tone, healthTitle } from '../lib/format.js';
   import { host, loadHost } from '../lib/host.svelte.js';
 
   let data = $state(null);
@@ -24,10 +24,12 @@
 
   // Shares of the Proxmox host, if it is connected.
   let hostSmb = $state(null);
+  let health = $state(null);
   let hostNfs = $state(null);
 
   onMount(() => {
     load();
+    api.get('/api/health').then((r) => (health = r)).catch(() => {});
     api.get('/api/smart').then((r) => (smart = r.disks)).catch(() => (smart = []));
     loadHost().then(() => {
       if (!host.info?.available) return;
@@ -55,6 +57,18 @@
 {#if !data}
   <div class="card"><State loading={!error} {error} /></div>
 {:else}
+  {#if health && health.status !== 'ok'}
+    <a
+      href="#/health"
+      class="mb-4 flex items-center gap-2 rounded-lg px-4 py-3 text-sm {health.status === 'critical'
+        ? 'bg-red-500/10 text-red-800 hover:bg-red-500/15 dark:text-red-300'
+        : 'bg-amber-500/10 text-amber-800 hover:bg-amber-500/15 dark:text-amber-300'}"
+    >
+      <Icon name="alert" size={16} />
+      <span class="font-medium">{healthTitle(health)}</span>
+      <span class="ml-auto flex items-center gap-1">Health <Icon name="chevronRight" size={14} /></span>
+    </a>
+  {/if}
   <div class="card grid grid-cols-2 divide-zinc-200 xl:grid-cols-4 xl:divide-x dark:divide-ink-800">
     {#snippet stat(href, icon, value, label, note, noteTone)}
       <a {href} class="group flex items-start gap-3 px-4 py-3.5 hover:bg-zinc-50 dark:hover:bg-ink-850">

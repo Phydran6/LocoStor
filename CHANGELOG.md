@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Health page**: one check of the whole system – RAID, disks (SMART and temperature), free space, Samba and NFS, shared folders, SMB users, AD/LDAP, memory, pending updates, patch automation, HTTPS certificate and the Proxmox host with its agent. Every problem comes with a hint what to do and a link to the right page; the dashboard shows a notice when something needs attention
+
 ### Fixed
 
 - SMB users: existing accounts with capital letters or dots in the name (e.g. *Philipp*) were listed, but changing the password, enabling, disabling, repairing and deleting them failed with *user not found*. On the Proxmox host this needs the host agent of this version (*Update → Proxmox host agent*)

@@ -7,6 +7,7 @@
   import TaskViewer from './components/TaskViewer.svelte';
   import Login from './pages/Login.svelte';
   import Dashboard from './pages/Dashboard.svelte';
+  import Health from './pages/Health.svelte';
   import SmbShares from './pages/SmbShares.svelte';
   import SmbUsers from './pages/SmbUsers.svelte';
   import NfsExports from './pages/NfsExports.svelte';
@@ -22,7 +23,13 @@
   import { loadUpdateStatus } from './lib/ui.svelte.js';
 
   const nav = [
-    { label: 'Overview', items: [{ path: '/', title: 'Dashboard', icon: 'dashboard', component: Dashboard }] },
+    {
+      label: 'Overview',
+      items: [
+        { path: '/', title: 'Dashboard', icon: 'dashboard', component: Dashboard },
+        { path: '/health', title: 'Health', icon: 'activity', component: Health },
+      ],
+    },
     {
       label: 'Shares',
       items: [
