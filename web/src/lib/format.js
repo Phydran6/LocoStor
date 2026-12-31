@@ -72,3 +72,14 @@ export function tone(state) {
       return 'muted';
   }
 }
+
+// Headline of a health report.
+export function healthTitle(r) {
+  const { critical, warning, unknown } = r.counts;
+  const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+  const parts = [];
+  if (critical) parts.push(n(critical, 'critical problem', 'critical problems'));
+  if (warning) parts.push(n(warning, 'warning', 'warnings'));
+  if (parts.length) return parts.join(' and ');
+  return unknown ? `No problems found, ${n(unknown, 'check', 'checks')} could not run` : 'Everything is fine';
+}

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- **Health page**: one check of the whole system – RAID, disks (SMART and temperature), free space, Samba and NFS, shared folders, SMB users, AD/LDAP, memory, pending updates, patch automation, HTTPS certificate and the Proxmox host with its agent. Every problem comes with a hint what to do and a link to the right page; the dashboard shows a notice when something needs attention
+
+### Fixed
+
+- SMB users: existing accounts with capital letters or dots in the name (e.g. *Philipp*) were listed, but changing the password, enabling, disabling, repairing and deleting them failed with *user not found*. On the Proxmox host this needs the host agent of this version (*Update → Proxmox host agent*)
+- SMB users: adding *philipp* although *Philipp* exists changed the password of *Philipp*, created an unused Linux account and then showed a misleading error about the passdb backend. It is now refused before anything is changed
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
@@ -155,7 +166,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installer script, systemd unit and Proxmox setup guide
 - GitHub Actions for CI and releases (linux/amd64, linux/arm64)
 
-[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Phydran6/LocoStor/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Phydran6/LocoStor/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Phydran6/LocoStor/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Phydran6/LocoStor/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/Phydran6/LocoStor/compare/v0.5.1...v0.5.2

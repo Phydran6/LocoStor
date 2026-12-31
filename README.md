@@ -18,6 +18,7 @@
 - **Existing shares in the container** – shares from `smb.conf`, `ganesha.conf` and `/etc/exports` are detected and can be taken over
 - **RAID** – manage the host's mdadm arrays, no matter how they were created: add, replace and remove disks, extend, check, create and delete arrays, with rebuild progress
 - **SMART** – disk health via `smartctl`, USB disks via `-d sat`, sleeping disks are not woken up
+- **Health** – one page that checks storage, shares, services, updates and the Proxmox host and says what to do about problems
 - **Patch automation** – daily updates of LocoStor, the container's packages and (optionally) the Proxmox host, with a **live terminal** in the web UI; SHA-256 verified self-update and rollback
 - **Notifications** – RAID, SMART, temperature, free space and updates by **e-mail** (assistant with *Sign in with Microsoft/Google*, presets for WEB.DE, GMX, Telekom, …) or **Telegram** (@BotFather bot, connected with one link)
 - **Active Directory / LDAP** – domain accounts and groups for the shares
