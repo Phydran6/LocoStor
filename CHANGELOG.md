@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- SMB users: existing accounts with capital letters or dots in the name (e.g. *Philipp*) were listed, but changing the password, enabling, disabling, repairing and deleting them failed with *user not found*. On the Proxmox host this needs the host agent of this version (*Update → Proxmox host agent*)
+- SMB users: adding *philipp* although *Philipp* exists changed the password of *Philipp*, created an unused Linux account and then showed a misleading error about the passdb backend. It is now refused before anything is changed
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

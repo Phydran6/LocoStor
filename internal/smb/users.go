@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -193,6 +194,17 @@ func (um *UserManager) AddUser(ctx context.Context, name, password string) error
 	if err := checkPassword(password); err != nil {
 		return err
 	}
+	// Samba ignores case: adding "philipp" next to "Philipp" would only change
+	// the password of "Philipp" and leave an unused Linux account behind.
+	names, err := um.names(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		if n != name && strings.EqualFold(n, name) {
+			return valid.Errorf("the user %q already exists - Samba does not distinguish upper and lower case. Change the password of %q instead", n, n)
+		}
+	}
 	if err := um.ensureLinuxAccount(ctx, name); err != nil {
 		return err
 	}
@@ -220,8 +232,32 @@ func (um *UserManager) checkListed(ctx context.Context, name string) error {
 	return fmt.Errorf("samba accepted the user %q but does not list it (pdbedit -L) - check the passdb backend in smb.conf", name)
 }
 
-func (um *UserManager) known(name string) error {
-	if !userNameRe.MatchString(name) {
+// names lists the Samba user names as they are stored.
+func (um *UserManager) names(ctx context.Context) ([]string, error) {
+	out, err := um.run.Run(ctx, "", "pdbedit", "-L", "-v")
+	if err != nil {
+		return nil, fmt.Errorf("read Samba users: %w", err)
+	}
+	names := []string{}
+	for _, u := range parsePdbedit(string(out)) {
+		names = append(names, u.Name)
+	}
+	return names, nil
+}
+
+// known checks that name is an existing Samba user. userNameRe is only for
+// new users: accounts created outside LocoStor may have names like "Philipp"
+// or "max.mustermann" and must be manageable too.
+func (um *UserManager) known(ctx context.Context, name string) error {
+	// A leading "-" would be read as an option by smbpasswd.
+	if name == "" || strings.HasPrefix(name, "-") {
+		return &valid.NotFound{What: "user " + name}
+	}
+	names, err := um.names(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(names, name) {
 		return &valid.NotFound{What: "user " + name}
 	}
 	return nil
@@ -229,7 +265,7 @@ func (um *UserManager) known(name string) error {
 
 // SetPassword changes a Samba user's password.
 func (um *UserManager) SetPassword(ctx context.Context, name, password string) error {
-	if err := um.known(name); err != nil {
+	if err := um.known(ctx, name); err != nil {
 		return err
 	}
 	if err := checkPassword(password); err != nil {
@@ -243,7 +279,7 @@ func (um *UserManager) SetPassword(ctx context.Context, name, password string) e
 
 // SetEnabled enables or disables a Samba user.
 func (um *UserManager) SetEnabled(ctx context.Context, name string, enabled bool) error {
-	if err := um.known(name); err != nil {
+	if err := um.known(ctx, name); err != nil {
 		return err
 	}
 	flag := "-d"
@@ -259,7 +295,7 @@ func (um *UserManager) SetEnabled(ctx context.Context, name string, enabled bool
 // Repair fixes what keeps a user from logging in: a missing Linux account
 // is created and the account is enabled.
 func (um *UserManager) Repair(ctx context.Context, name string) error {
-	if err := um.known(name); err != nil {
+	if err := um.known(ctx, name); err != nil {
 		return err
 	}
 	if err := um.ensureLinuxAccount(ctx, name); err != nil {
@@ -271,7 +307,7 @@ func (um *UserManager) Repair(ctx context.Context, name string) error {
 // DeleteUser removes a user from the Samba passdb. The Linux account is
 // kept so file ownership stays intact.
 func (um *UserManager) DeleteUser(ctx context.Context, name string) error {
-	if err := um.known(name); err != nil {
+	if err := um.known(ctx, name); err != nil {
 		return err
 	}
 	if _, err := um.run.Run(ctx, "", "smbpasswd", "-x", name); err != nil {
